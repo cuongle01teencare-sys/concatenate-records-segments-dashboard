@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Concatenated Records Dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <h1 data-i18n="appTitle">Records Dashboard</h1>
+          <p data-i18n="appSubtitle">Explore GCS capture sessions and concatenated WebM outputs.</p>
+        </div>
+        <div class="toolbar">
+          <button id="themeButton" type="button" title="Switch between light and dark theme.">Theme</button>
+          <button id="languageButton" type="button" title="Switch display language between English and Vietnamese.">VI</button>
+          <button id="refreshButton" type="button" class="primary" title="Refresh reloads from the first GCS page and merges refreshed rows into the data already visible. It does not clear the dashboard while loading.">Refresh</button>
+        </div>
+      </header>
+
+      <section class="notes" aria-label="Segment definitions">
+        <strong data-i18n="segmentDefinitionsTitle">Segment notes</strong>
+        <span data-i18n="segmentDefinitions">segment_a is the capture room/folder, segment_b is the session folder, and segment_c is the participant/student folder inside participants.</span>
+      </section>
+
+      <section class="filters" aria-label="Filters">
+        <label>
+          <span data-i18n="bucket">Bucket</span>
+          <input id="bucketInput" placeholder="meet-captures-2026">
+        </label>
+        <label class="wide">
+          <span data-i18n="blobPrefix">Blob prefix</span>
+          <input
+            id="prefixInput"
+            placeholder="captures/aex-cqbn-hxi/session-... or gs://meet-captures-2026/captures/..."
+          >
+        </label>
+        <label>
+          <span data-i18n="segmentA">Segment A</span>
+          <input id="segmentAInput" placeholder="aex-cqbn-hxi">
+        </label>
+        <label>
+          <span data-i18n="segmentB">Segment B</span>
+          <input id="segmentBInput" placeholder="session-2026-...">
+        </label>
+        <label>
+          <span data-i18n="segmentC">Segment C</span>
+          <input id="segmentCInput" placeholder="student or participant id">
+        </label>
+      </section>
+
+      <section class="statusbar" aria-live="polite">
+        <span id="statusText">Ready</span>
+        <span id="scanText"></span>
+      </section>
+
+      <section class="metrics" aria-label="Metrics">
+        <article>
+          <span data-i18n="totalSessions">Total Sessions</span>
+          <strong id="totalSessions">0</strong>
+        </article>
+        <article>
+          <span data-i18n="totalSegmentC">Total Segment C</span>
+          <strong id="totalSegmentC">0</strong>
+        </article>
+        <article>
+          <span data-i18n="segmentCConcatenated">Segment C Concatenated</span>
+          <strong id="segmentCConcatenated">0</strong>
+        </article>
+        <article>
+          <span data-i18n="segmentCFailureRate">Segment C Failure Rate</span>
+          <strong id="segmentCFailureRate">0%</strong>
+        </article>
+        <article>
+          <span data-i18n="segmentBFromC">Segment B From C</span>
+          <strong id="segmentBFromC">0</strong>
+        </article>
+        <article>
+          <span data-i18n="segmentBDirect">Segment B Direct</span>
+          <strong id="segmentBDirect">0</strong>
+        </article>
+        <article>
+          <span data-i18n="fromCRate">From C Rate</span>
+          <strong id="segmentBFromCRate">0%</strong>
+        </article>
+        <article>
+          <span data-i18n="directRate">Direct Rate</span>
+          <strong id="segmentBDirectRate">0%</strong>
+        </article>
+      </section>
+
+      <section class="chartsSection" aria-label="Charts">
+        <div class="sectionHeader">
+          <div>
+            <h2 data-i18n="charts">Charts</h2>
+            <p data-i18n="chartsSubtitle">Drawn live from the sessions currently loaded below.</p>
+          </div>
+        </div>
+        <div class="chartGrid">
+          <figure class="chartCard">
+            <figcaption>
+              <strong data-i18n="chartCompletionTitle">Segment C completion</strong>
+              <span data-i18n="chartCompletionSub">Concatenated vs missing across all loaded segment_c</span>
+            </figcaption>
+            <div id="chartCompletion" class="chartBody"></div>
+          </figure>
+          <figure class="chartCard">
+            <figcaption>
+              <strong data-i18n="chartCoverageTitle">Session output coverage</strong>
+              <span data-i18n="chartCoverageSub">How many sessions have from_c / direct outputs</span>
+            </figcaption>
+            <div id="chartCoverage" class="chartBody"></div>
+          </figure>
+          <figure class="chartCard">
+            <figcaption>
+              <strong data-i18n="chartPerSessionTitle">Per-session segment_c completion</strong>
+              <span data-i18n="chartPerSessionSub">Worst-completion sessions first (done vs missing)</span>
+            </figcaption>
+            <div id="chartPerSession" class="chartBody"></div>
+          </figure>
+          <figure class="chartCard">
+            <figcaption>
+              <strong data-i18n="chartChunksTitle">Source chunk distribution</strong>
+              <span data-i18n="chartChunksSub">Sessions grouped by source WebM chunk count</span>
+            </figcaption>
+            <div id="chartChunks" class="chartBody"></div>
+          </figure>
+        </div>
+      </section>
+
+      <section class="tablebar">
+        <div>
+          <strong id="tableCount">0 sessions loaded</strong>
+          <span id="pageInfo"></span>
+        </div>
+        <div class="pager">
+          <div class="quickFilters" role="group" aria-label="Quick filters">
+            <label class="miniField">
+              <span data-i18n="sortLabel">Sort</span>
+              <select id="sortSelect" title="Reorder the already-loaded rows. Client-side only, does not call GCS.">
+                <option value="path" data-i18n="sortPath">Path (default)</option>
+                <option value="completion_desc" data-i18n="sortCompletionDesc">C success ↓</option>
+                <option value="completion_asc" data-i18n="sortCompletionAsc">C success ↑</option>
+                <option value="failure_desc" data-i18n="sortFailureDesc">C failure ↓</option>
+                <option value="chunks_desc" data-i18n="sortChunksDesc">Chunks ↓</option>
+                <option value="segmentb" data-i18n="sortSegmentB">Segment B name</option>
+              </select>
+            </label>
+            <label class="miniField">
+              <span data-i18n="rangeLabel">C success %</span>
+              <span class="rangePair">
+                <input id="rateMin" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0" title="Only show rows whose segment_c success rate is at least this percent.">
+                <span class="rangeDash">–</span>
+                <input id="rateMax" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="100" title="Only show rows whose segment_c success rate is at most this percent.">
+              </span>
+            </label>
+            <div class="presetChips" role="group" aria-label="Range presets">
+              <button type="button" class="chip" data-min="100" data-max="100" title="Only fully-completed sessions.">100%</button>
+              <button type="button" class="chip" data-min="50" data-max="100" title="Success rate 50% and above.">≥50%</button>
+              <button type="button" class="chip" data-min="1" data-max="49" title="Partially failing sessions.">1–49%</button>
+              <button type="button" class="chip" data-min="0" data-max="0" title="Sessions with no successful segment_c.">0%</button>
+            </div>
+            <button id="resetFiltersButton" type="button" class="linkBtn" title="Clear sort and range back to defaults.">Reset</button>
+          </div>
+          <span class="pagerDivider"></span>
+          <button id="expandAllButton" type="button" title="Expand every loaded session row.">Expand all</button>
+          <button id="collapseAllButton" type="button" title="Collapse every loaded session row.">Collapse all</button>
+          <span class="pagerDivider"></span>
+          <button id="prevPageButton" type="button" title="Moves only through already-loaded rows. It does not call GCS.">Previous</button>
+          <button id="loadMoreButton" type="button" title="Load More requests the next GCS page token and appends/overrides the next 25 sessions. Unlike Refresh, it continues from the current scan position.">Load More</button>
+          <button id="nextPageButton" type="button" title="Moves only through already-loaded rows. It does not call GCS.">Next</button>
+        </div>
+      </section>
+
+      <section class="sessionsPanel" aria-label="Loaded sessions">
+        <div class="sessionsHeader">
+          <div>Segment A <span class="info" title="The capture room or top-level capture folder under captures/. Click the value to open it in Cloud Console.">i</span></div>
+          <div>Segment B <span class="info" title="The session folder. Each segment_b is one recording session. Click the value to open it in Cloud Console.">i</span></div>
+          <div>Segment C <span class="info" title="Number of participant/student folders found under this session.">i</span></div>
+          <div>C Done <span class="info" title="How many segment_c folders have a participant-level concatenated WebM output.">i</span></div>
+          <div>C Failure <span class="info" title="1 - segment_c_concatenated / segment_c_total for this loaded session row.">i</span></div>
+          <div>B From C <span class="info" title="Whether the session-level _from_c output exists, built from successful participant outputs.">i</span></div>
+          <div>B Direct <span class="info" title="Whether the direct session-level output exists, built from source chunks.">i</span></div>
+          <div>Chunks <span class="info" title="Source WebM chunk count seen under participants/*/video for this session.">i</span></div>
+        </div>
+        <div id="sessionsBody" class="sessionsBody"></div>
+      </section>
+
+      <section class="backlogs">
+        <div class="sectionHeader">
+          <div>
+            <h2 data-i18n="backlogs">Backlogs</h2>
+            <p id="backlogStatus">No backlog loaded yet.</p>
+          </div>
+          <button id="loadBacklogsButton" type="button" title="Reloads backlog metadata from the start. It lists paths only and does not download full backlog content.">Load Backlogs</button>
+        </div>
+
+        <div class="backlogGrid">
+          <div class="backlogList" id="backlogList"></div>
+          <pre class="backlogContent" id="backlogContent">Select a backlog to load its content.</pre>
+        </div>
+
+        <div class="backlogActions">
+          <button id="loadMoreBacklogsButton" type="button" title="Loads the next backlog metadata page. Full content is still lazy-loaded only after clicking a backlog.">Load More Backlogs</button>
+        </div>
+      </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
