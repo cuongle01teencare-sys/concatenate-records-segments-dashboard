@@ -130,41 +130,44 @@
         </div>
       </section>
 
+      <section class="filterBar" aria-label="Quick filters">
+        <div class="quickFilters" role="group">
+          <label class="miniField">
+            <span data-i18n="sortLabel">Sort</span>
+            <select id="sortSelect" title="Reorder the already-loaded rows. Client-side only, does not call GCS.">
+              <option value="path" data-i18n="sortPath">Path (default)</option>
+              <option value="completion_desc" data-i18n="sortCompletionDesc">C success ↓</option>
+              <option value="completion_asc" data-i18n="sortCompletionAsc">C success ↑</option>
+              <option value="failure_desc" data-i18n="sortFailureDesc">C failure ↓</option>
+              <option value="chunks_desc" data-i18n="sortChunksDesc">Chunks ↓</option>
+              <option value="segmentb" data-i18n="sortSegmentB">Segment B name</option>
+            </select>
+          </label>
+          <label class="miniField">
+            <span data-i18n="rangeLabel">C success %</span>
+            <span class="rangePair">
+              <input id="rateMin" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0" title="Only show rows whose segment_c success rate is at least this percent.">
+              <span class="rangeDash">–</span>
+              <input id="rateMax" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="100" title="Only show rows whose segment_c success rate is at most this percent.">
+            </span>
+          </label>
+          <div class="presetChips" role="group" aria-label="Range presets">
+            <button type="button" class="chip" data-min="100" data-max="100" title="Only fully-completed sessions.">100%</button>
+            <button type="button" class="chip" data-min="50" data-max="100" title="Success rate 50% and above.">≥50%</button>
+            <button type="button" class="chip" data-min="1" data-max="49" title="Partially failing sessions.">1–49%</button>
+            <button type="button" class="chip" data-min="0" data-max="0" title="Sessions with no successful segment_c.">0%</button>
+          </div>
+          <button id="loadAllOkButton" type="button" class="accentOutline" title="Fetch every remaining GCS page, then show only sessions whose segment_c failure rate is below 100% (at least one participant concatenated). Click again to turn the filter off; the data stays loaded.">Load all · failure &lt; 100%</button>
+          <button id="resetFiltersButton" type="button" class="linkBtn" title="Clear sort, range and the failure filter back to defaults.">Reset</button>
+        </div>
+      </section>
+
       <section class="tablebar">
         <div>
           <strong id="tableCount">0 sessions loaded</strong>
           <span id="pageInfo"></span>
         </div>
         <div class="pager">
-          <div class="quickFilters" role="group" aria-label="Quick filters">
-            <label class="miniField">
-              <span data-i18n="sortLabel">Sort</span>
-              <select id="sortSelect" title="Reorder the already-loaded rows. Client-side only, does not call GCS.">
-                <option value="path" data-i18n="sortPath">Path (default)</option>
-                <option value="completion_desc" data-i18n="sortCompletionDesc">C success ↓</option>
-                <option value="completion_asc" data-i18n="sortCompletionAsc">C success ↑</option>
-                <option value="failure_desc" data-i18n="sortFailureDesc">C failure ↓</option>
-                <option value="chunks_desc" data-i18n="sortChunksDesc">Chunks ↓</option>
-                <option value="segmentb" data-i18n="sortSegmentB">Segment B name</option>
-              </select>
-            </label>
-            <label class="miniField">
-              <span data-i18n="rangeLabel">C success %</span>
-              <span class="rangePair">
-                <input id="rateMin" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="0" title="Only show rows whose segment_c success rate is at least this percent.">
-                <span class="rangeDash">–</span>
-                <input id="rateMax" type="number" min="0" max="100" step="1" inputmode="numeric" placeholder="100" title="Only show rows whose segment_c success rate is at most this percent.">
-              </span>
-            </label>
-            <div class="presetChips" role="group" aria-label="Range presets">
-              <button type="button" class="chip" data-min="100" data-max="100" title="Only fully-completed sessions.">100%</button>
-              <button type="button" class="chip" data-min="50" data-max="100" title="Success rate 50% and above.">≥50%</button>
-              <button type="button" class="chip" data-min="1" data-max="49" title="Partially failing sessions.">1–49%</button>
-              <button type="button" class="chip" data-min="0" data-max="0" title="Sessions with no successful segment_c.">0%</button>
-            </div>
-            <button id="resetFiltersButton" type="button" class="linkBtn" title="Clear sort and range back to defaults.">Reset</button>
-          </div>
-          <span class="pagerDivider"></span>
           <button id="expandAllButton" type="button" title="Expand every loaded session row.">Expand all</button>
           <button id="collapseAllButton" type="button" title="Collapse every loaded session row.">Collapse all</button>
           <span class="pagerDivider"></span>

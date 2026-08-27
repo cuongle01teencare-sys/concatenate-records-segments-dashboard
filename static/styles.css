@@ -156,11 +156,41 @@ a:hover {
   margin: 2px 2px;
 }
 
+.filterBar {
+  margin-top: 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 14px;
+}
+
 .quickFilters {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px 14px;
   flex-wrap: wrap;
+}
+
+/* Push the load-all action + reset to the right edge of the bar. */
+#loadAllOkButton {
+  margin-left: auto;
+}
+
+.accentOutline {
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.accentOutline:hover:not(:disabled) {
+  background: var(--button-hover);
+}
+
+.accentOutline.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .miniField {
@@ -533,7 +563,7 @@ a:hover {
 /* ---------------- Tablebar ---------------- */
 
 .tablebar {
-  margin-top: 22px;
+  margin-top: 12px;
 }
 
 .sessionsPanel {

@@ -149,6 +149,7 @@ const state = {
   sortKey: "path",
   rateMin: 0,
   rateMax: 100,
+  excludeFullFailure: false,
   debounceTimer: null,
   refreshTimer: null,
   lastMeta: null,
@@ -175,6 +176,7 @@ const els = {
   rateMin: document.getElementById("rateMin"),
   rateMax: document.getElementById("rateMax"),
   resetFilters: document.getElementById("resetFiltersButton"),
+  loadAllOk: document.getElementById("loadAllOkButton"),
   presetChips: document.querySelectorAll(".presetChips .chip"),
   status: document.getElementById("statusText"),
   scan: document.getElementById("scanText"),
@@ -590,12 +592,17 @@ function isRowOpen(path) {
 function visibleSessions() {
   const min = Math.min(state.rateMin, state.rateMax);
   const max = Math.max(state.rateMin, state.rateMax);
-  const ranged = (min <= 0 && max >= 100)
+  let ranged = (min <= 0 && max >= 100)
     ? state.sessions.slice()
     : state.sessions.filter((s) => {
         const rate = segmentCSuccessRate(s) * 100;
         return rate >= min - 1e-6 && rate <= max + 1e-6;
       });
+
+  if (state.excludeFullFailure) {
+    // failure != 100%  ->  at least one segment_c concatenated
+    ranged = ranged.filter((s) => (s.segment_c_failure_rate || 0) < 1 - 1e-6);
+  }
 
   return sortSessions(ranged);
 }
@@ -622,7 +629,7 @@ function sortSessions(list) {
 }
 
 function filtersActive() {
-  return state.sortKey !== "path" || state.rateMin > 0 || state.rateMax < 100;
+  return state.sortKey !== "path" || state.rateMin > 0 || state.rateMax < 100 || state.excludeFullFailure;
 }
 
 function renderSessions() {
@@ -801,6 +808,10 @@ function renderControls() {
   if (els.expandAll) els.expandAll.disabled = !hasSessions;
   if (els.collapseAll) els.collapseAll.disabled = !hasSessions;
   if (els.resetFilters) els.resetFilters.disabled = !filtersActive();
+  if (els.loadAllOk) {
+    els.loadAllOk.disabled = state.loading;
+    els.loadAllOk.classList.toggle("active", state.excludeFullFailure);
+  }
   if (els.presetChips) {
     for (const chip of els.presetChips) {
       const active = Number(chip.dataset.min) === state.rateMin && Number(chip.dataset.max) === state.rateMax;
@@ -828,7 +839,40 @@ function resetFilters() {
   state.sortKey = "path";
   state.rateMin = 0;
   state.rateMax = 100;
+  state.excludeFullFailure = false;
   syncFilterInputs();
+  applyFilterChange();
+}
+
+// Fetch every remaining GCS page, then keep only sessions with failure < 100%.
+async function loadAllExcludingFullFailure() {
+  if (state.loading) return;
+
+  // Second click toggles the filter off without unloading data.
+  if (state.excludeFullFailure) {
+    state.excludeFullFailure = false;
+    applyFilterChange();
+    return;
+  }
+
+  state.excludeFullFailure = true;
+  state.nextPageToken = null;
+  state.page = 0;
+
+  await loadPage({
+    replaceOnFirstPage: true,
+    reason: state.lang === "vi" ? "Tải hết (failure < 100%)" : "Load all (failure < 100%)",
+  });
+
+  let guard = 0;
+  while (state.nextPageToken && guard < 1000) {
+    guard += 1;
+    await loadPage({
+      replaceOnFirstPage: false,
+      reason: state.lang === "vi" ? "Tải hết (failure < 100%)" : "Load all (failure < 100%)",
+    });
+  }
+
   applyFilterChange();
 }
 
@@ -1088,6 +1132,7 @@ if (els.presetChips) {
   }
 }
 if (els.resetFilters) els.resetFilters.addEventListener("click", resetFilters);
+if (els.loadAllOk) els.loadAllOk.addEventListener("click", loadAllExcludingFullFailure);
 
 window.addEventListener("resize", () => {
   // charts are pure SVG with viewBox, so they scale automatically; nothing to do.
